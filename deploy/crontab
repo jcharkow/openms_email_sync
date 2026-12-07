@@ -1,0 +1,3 @@
+# Install with:  crontab -e   (as the user that owns /opt/openms-email-signup and can run docker)
+# Daily at 06:00 server time. Keep in sync with the healthchecks.io schedule.
+0 6 * * * cd /opt/openms-email-signup && /usr/bin/docker compose run --rm signup >> logs/signup.log 2>&1

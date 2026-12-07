@@ -1,0 +1,8 @@
+.env
+.git
+state
+logs
+tests
+deploy
+**/__pycache__
+*.md

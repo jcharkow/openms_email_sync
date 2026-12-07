@@ -1,0 +1,19 @@
+services:
+  signup:
+    build: .
+    image: openms-email-signup:latest
+    env_file: .env
+    volumes:
+      - ./state:/data
+    # One-shot job run by cron: never restart, keep it light on the small host.
+    restart: "no"
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 32
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
