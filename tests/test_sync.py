@@ -130,6 +130,14 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(result.skipped_no_email, 1)
         self.assertEqual(api.puts, [])
 
+    def test_unwritable_state_fails_before_any_request(self):
+        api = FakeAPI([submission("A", "2026-12-05T09:00:00.000Z")])
+        with mock.patch("tempfile.mkstemp", side_effect=PermissionError(13, "Permission denied")):
+            with self.assertRaises(PermissionError) as ctx:
+                run(make_cfg(self.state), req=api)
+        self.assertIn("chown 10001", str(ctx.exception))
+        self.assertEqual(api.calls, [])
+
     def test_dry_run_writes_nothing(self):
         api = FakeAPI([submission("A", "2026-12-05T09:00:00.000Z")])
         result = run(make_cfg(self.state, dry_run=True), req=api)

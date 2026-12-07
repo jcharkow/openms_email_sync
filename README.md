@@ -167,6 +167,7 @@ cd /opt/openms_email_sync && git pull && docker compose build
   - The run exits with code 2 and sends a fail ping listing the submission IDs, so someone can check those submissions in Tally.
 - **First run:** with no checkpoint yet, the job processes opted-in submissions dated on or after `START_DATE` (2026-12-04).
 - **Unsubscribed contacts:** if someone has already unsubscribed in EmailOctopus, the job skips them and never resubscribes them.
+- **Checkpoint folder:** before contacting any API, a real run checks that it can write to `state/`. If it can't, the run fails straight away with a hint to fix the folder permissions.
 - **Form changes:** if the opt-in, email or name question can't be found on the form, the run fails loudly. It doesn't silently sync nobody.
 - **Retries:** HTTP 429 and 5xx responses and network errors are retried 3 times with backoff, respecting `Retry-After`.
 - **Monitoring:** the job reports each run to [healthchecks.io](https://healthchecks.io):

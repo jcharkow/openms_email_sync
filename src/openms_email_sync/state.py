@@ -38,6 +38,21 @@ def load(path: str) -> Checkpoint | None:
     return Checkpoint(parse_ts(data["last_submitted_at"]), set(data.get("ids_at_last", [])))
 
 
+def check_writable(path: str) -> None:
+    """Fail fast, before any contact is pushed, if the checkpoint can't be saved."""
+    directory = os.path.dirname(os.path.abspath(path))
+    try:
+        os.makedirs(directory, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=directory, prefix=".write_test.")
+        os.close(fd)
+        os.unlink(tmp)
+    except OSError as err:
+        raise PermissionError(
+            f"cannot write checkpoint directory {directory} ({err.strerror}); "
+            f"on the host run: sudo chown 10001:10001 state"
+        ) from None
+
+
 def save(path: str, cp: Checkpoint) -> None:
     """Atomic write: temp file in the same directory, then rename."""
     data = {

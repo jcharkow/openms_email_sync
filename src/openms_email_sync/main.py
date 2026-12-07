@@ -94,6 +94,8 @@ def _field_map(cfg: Config, page) -> tally.FieldMap:
 
 
 def run(cfg: Config, *, req=http.request) -> Result:
+    if not cfg.dry_run:
+        state.check_writable(cfg.state_path)
     checkpoint = state.load(cfg.state_path)
     if checkpoint is None:
         log.info("no checkpoint yet: starting from START_DATE %s", tally.format_ts(cfg.start_date))
