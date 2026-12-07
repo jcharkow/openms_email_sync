@@ -1,6 +1,6 @@
 import unittest
 
-from signup.names import split_name
+from openms_email_sync.names import split_name
 
 
 class SplitNameTests(unittest.TestCase):

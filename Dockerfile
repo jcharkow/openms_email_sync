@@ -6,10 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPATH=/app/src \
     STATE_PATH=/data/last_run.json
 
-RUN adduser -D -H -u 10001 signup && mkdir -p /data && chown signup /data
+RUN adduser -D -H -u 10001 app && mkdir -p /data && chown app /data
 WORKDIR /app
 COPY src/ /app/src/
 
-USER signup
+USER app
 VOLUME ["/data"]
-ENTRYPOINT ["python", "-m", "signup"]
+ENTRYPOINT ["python", "-m", "openms_email_sync"]

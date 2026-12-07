@@ -1,4 +1,4 @@
-# OpenMS Auto Email Signup
+# openms_email_sync
 
 A small job that runs on a schedule on the OpenMS server. Each run it:
 
@@ -12,7 +12,7 @@ A small job that runs on a schedule on the OpenMS server. Each run it:
 ## Architecture
 
 ```
-cron (host) ──► docker compose run --rm signup
+cron (host) ──► docker compose run --rm openms_email_sync
                    │
                    ├─ GET Tally API: form submissions newer than the checkpoint
                    ├─ filter: "Sign me up for OpenMS newsletter" == checked
@@ -93,21 +93,21 @@ Only `TALLY_API_KEY` is needed for `inspect` and dry runs. A real sync also need
 
 ## Server layout (recommended)
 
-Use `/opt/openms-email-signup/`. `/opt` is the usual place for self-contained add-on software that isn't installed through the package manager.
+Use `/opt/openms_email_sync/`. `/opt` is the usual place for self-contained add-on software that isn't installed through the package manager.
 
 ```
-/opt/openms-email-signup/
+/opt/openms_email_sync/
 ├── (repo checkout: Dockerfile, docker-compose.yml, src/ ...)
 ├── .env            # secrets, chmod 600, not in git
 ├── state/          # last_run.json (mounted into the container at /data)
-└── logs/signup.log # cron output, kept small by logrotate (weekly, 4 kept)
+└── logs/openms_email_sync.log  # cron output, kept small by logrotate (weekly, 4 kept)
 ```
 
 `docker-compose.yml` sets the memory and CPU limits, the env file and the state volume. That keeps the crontab line short.
 
 ## healthchecks.io setup
 
-1. Create a free account at healthchecks.io and add a check named e.g. `openms-email-signup`.
+1. Create a free account at healthchecks.io and add a check named e.g. `openms_email_sync`.
 2. Schedule: choose **Cron**, enter `0 6 * * *`, set the server's timezone, and set the grace period to **1 hour**.
 3. Under Integrations, add the email addresses that should receive alerts.
 4. Copy the ping URL into `.env` as `HEALTHCHECK_URL`.
@@ -115,9 +115,9 @@ Use `/opt/openms-email-signup/`. `/opt` is the usual place for self-contained ad
 ## First-time setup on the server
 
 ```bash
-sudo mkdir -p /opt/openms-email-signup && sudo chown "$USER" /opt/openms-email-signup
-git clone <repo-url> /opt/openms-email-signup   # or copy the files
-cd /opt/openms-email-signup
+sudo mkdir -p /opt/openms_email_sync && sudo chown "$USER" /opt/openms_email_sync
+git clone git@github.com:jcharkow/openms_email_sync.git /opt/openms_email_sync   # or copy the files
+cd /opt/openms_email_sync
 
 cp .env.example .env && chmod 600 .env && nano .env   # fill in keys
 mkdir -p state logs
@@ -126,17 +126,17 @@ sudo chown 10001:10001 state      # the container runs as uid 10001 and must wri
 docker compose build
 
 # 1. Check that the job finds the opt-in, email and name questions (prints no personal data):
-docker compose run --rm signup inspect
+docker compose run --rm openms_email_sync inspect
 
 # 2. Dry run: fetches and filters, logs what it would do, writes nothing:
-docker compose run --rm -e DRY_RUN=true signup
+docker compose run --rm -e DRY_RUN=true openms_email_sync
 
 # 3. Real first run (backfills from START_DATE):
-docker compose run --rm signup
+docker compose run --rm openms_email_sync
 
 # 4. Schedule it, and set up log rotation:
 crontab -e      # paste the line from deploy/crontab
-sudo cp deploy/logrotate.conf /etc/logrotate.d/openms-email-signup
+sudo cp deploy/logrotate.conf /etc/logrotate.d/openms_email_sync
 ```
 
 The user that owns the crontab needs permission to run Docker, either by being in the `docker` group or by running the cron job as root.
@@ -146,7 +146,7 @@ The user that owns the crontab needs permission to run Docker, either by being i
 ## Updating
 
 ```bash
-cd /opt/openms-email-signup && git pull && docker compose build
+cd /opt/openms_email_sync && git pull && docker compose build
 ```
 
 ## Behaviour guarantees
@@ -189,7 +189,7 @@ PYTHONPATH=src:tests python3 -m unittest discover -s tests
 ```
 
 ```
-src/signup/
+src/openms_email_sync/
   main.py          entry point, config, the sync loop, `inspect`
   tally.py         Tally API paging, finding the questions, opt-in detection
   emailoctopus.py  contact lookup and upsert
@@ -209,5 +209,5 @@ deploy/            crontab line, logrotate config
 - **Schedule:** daily at 06:00.
 - **Start date:** 2026-12-04.
 - **Monitoring:** healthchecks.io. Alerts are emailed from their side, so the server doesn't need to send mail.
-- **Server:** Docker and Compose are installed, on a small machine (2 CPU, 4 GB RAM). Install in `/opt/openms-email-signup/`.
+- **Server:** Docker and Compose are installed, on a small machine (2 CPU, 4 GB RAM). Install in `/opt/openms_email_sync/`.
 - **Language:** Python, standard library only.

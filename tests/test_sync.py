@@ -6,8 +6,8 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
-from signup import emailoctopus, healthcheck, http, main, tally
-from signup.main import Config, run
+from openms_email_sync import emailoctopus, healthcheck, http, main, tally
+from openms_email_sync.main import Config, run
 
 from fakes import OPTIN, QUESTIONS, FakeAPI, submission
 

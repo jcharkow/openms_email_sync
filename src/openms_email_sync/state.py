@@ -6,7 +6,7 @@ import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from signup.tally import format_ts, parse_ts
+from openms_email_sync.tally import format_ts, parse_ts
 
 
 @dataclass

@@ -1,7 +1,7 @@
 services:
-  signup:
+  openms_email_sync:
     build: .
-    image: openms-email-signup:latest
+    image: openms_email_sync:latest
     env_file: .env
     volumes:
       - ./state:/data

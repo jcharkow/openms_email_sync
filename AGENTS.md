@@ -47,7 +47,7 @@ This is a one-shot, cron-triggered Docker job. It pulls new Tally form submissio
 ## Layout
 
 ```
-src/signup/        main.py (entrypoint), tally.py, emailoctopus.py, names.py, state.py, healthcheck.py, http.py
+src/openms_email_sync/  main.py (entrypoint), tally.py, emailoctopus.py, names.py, state.py, healthcheck.py, http.py
 tests/             unittest + fakes.py (fake Tally/EmailOctopus APIs)
 deploy/            crontab, logrotate.conf
 Dockerfile, docker-compose.yml, .env.example

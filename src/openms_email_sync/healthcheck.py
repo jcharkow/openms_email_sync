@@ -19,7 +19,7 @@ def ping(url: str | None, kind: str = "success", message: str = "", *, retries=3
     for attempt in range(retries):
         try:
             req = urllib.request.Request(
-                target, data=data, method="POST", headers={"User-Agent": "openms-email-signup/1.0"}
+                target, data=data, method="POST", headers={"User-Agent": "openms_email_sync/1.0"}
             )
             with urllib.request.urlopen(req, timeout=timeout):
                 return

@@ -1,8 +1,8 @@
 """Entry point: one sync run, then exit.
 
 Usage:
-  python -m signup            # sync (honours DRY_RUN)
-  python -m signup inspect    # show the form's questions (no personal data)
+  python -m openms_email_sync            # sync (honours DRY_RUN)
+  python -m openms_email_sync inspect    # show the form's questions (no personal data)
 """
 
 import logging
@@ -11,10 +11,10 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from signup import emailoctopus, healthcheck, http, state, tally
-from signup.names import split_name
+from openms_email_sync import emailoctopus, healthcheck, http, state, tally
+from openms_email_sync.names import split_name
 
-log = logging.getLogger("signup")
+log = logging.getLogger("openms_email_sync")
 
 EXIT_OK, EXIT_FAILED, EXIT_REJECTED, EXIT_CONFIG = 0, 1, 2, 3
 

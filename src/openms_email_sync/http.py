@@ -11,7 +11,7 @@ import urllib.request
 
 log = logging.getLogger(__name__)
 
-USER_AGENT = "openms-email-signup/1.0"
+USER_AGENT = "openms_email_sync/1.0"
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 
 # Indirection so tests can skip real sleeping.

@@ -3,7 +3,7 @@
 import hashlib
 from urllib.parse import quote
 
-from signup import http
+from openms_email_sync import http
 
 API = "https://api.emailoctopus.com"
 PERMANENT_REJECTIONS = {400, 409, 422}

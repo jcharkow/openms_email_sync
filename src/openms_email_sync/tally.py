@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from urllib.parse import quote, urlencode
 
-from signup import http
+from openms_email_sync import http
 
 log = logging.getLogger(__name__)
 
@@ -86,7 +86,7 @@ class FieldMap:
         if missing:
             raise TallyError(
                 f"could not find the {', '.join(missing)} question(s) on the form; "
-                "run `python -m signup inspect` and check the TALLY_*_FIELD settings"
+                "run `python -m openms_email_sync inspect` and check the TALLY_*_FIELD settings"
             )
 
     def is_opted_in(self, answers: dict) -> bool:
