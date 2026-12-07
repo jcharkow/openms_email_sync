@@ -144,7 +144,8 @@ The user that owns the crontab needs permission to run Docker, either by being i
 
 **Check `inspect` before the first real run.**
 - It should print `matched: opt-in=[('YZ8v4z', 'single')]`.
-- It then lists the raw opt-in answers it saw, such as `{"['']": 3, "'<absent>'": 5}`, and how many people opted in.
+- It then lists the raw opt-in answers it saw, such as `{"['Sign Me Up for the OpenMS Newsletter']": 2, "'<absent>'": 3}`, and how many people opted in.
+- For one line per submission, run a dry run with `-e LOG_LEVEL=DEBUG`. Each line shows the raw checkbox and dropdown answers; typed text appears only as `<str>`.
 - To check against older submissions, run it with an earlier start date: `-e START_DATE=2025-01-01`.
 
 **Tally's question titles matter.** The checkbox labels on this form aren't returned by the API, so the questions were given titles in Tally (`NewsletterSignUp`, `ReachOut`). If someone renames the opt-in question, the run fails loudly. To avoid depending on the title, set `TALLY_NEWSLETTER_FIELD=YZ8v4z`.

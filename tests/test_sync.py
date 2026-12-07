@@ -179,6 +179,12 @@ class OptInShapeTests(unittest.TestCase):
             self.assertFalse(single.is_opted_in({"YZ8v4z": unchecked}), unchecked)
         self.assertFalse(single.is_opted_in({}))
 
+    def test_real_tally_answer_shape(self):
+        # Confirmed on the live form 2026-12-07: the answer is a list holding the option text.
+        single = self.fm(OPTIN, [""])
+        self.assertTrue(single.is_opted_in({"YZ8v4z": ["Sign Me Up for the OpenMS Newsletter"]}))
+        self.assertFalse(single.is_opted_in({"dYr19D": ["Please Reach Out to Me via Email"]}))
+
     def test_single_option_by_id(self):
         by_id = self.fm(None, [""], label="YZ8v4z")
         self.assertEqual(by_id.optin, [("YZ8v4z", "single")])

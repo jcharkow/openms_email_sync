@@ -73,5 +73,5 @@ Dockerfile, docker-compose.yml, .env.example
 - Tally's docs don't specify the shape of a checkbox answer.
   - The opt-in is a single-option checkbox whose option text is empty, and the API doesn't return its label, so it is matched by question title or ID (`"single"` mode in `tally.FieldMap`).
   - In `"single"` mode any selection counts as checked. Unanswered questions are left out of `responses`.
-  - If the real answers turn out different, fix `tally._truthy` and add a test.
+  - Confirmed on the live form (2026-12-07): a ticked box gives `['Sign Me Up for the OpenMS Newsletter']`, and an unticked box is missing from `responses`. If this changes, fix `tally._truthy` and add a test.
 - EmailOctopus doesn't document whether upserting with `status: subscribed` resubscribes an unsubscribed contact. The job therefore looks the contact up first and skips anyone unsubscribed. Don't remove that lookup.
