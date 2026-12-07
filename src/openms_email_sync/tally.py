@@ -12,6 +12,8 @@ log = logging.getLogger(__name__)
 API = "https://api.tally.so"
 PAGE_SIZE = 100  # API max is 500; 100 keeps memory per page tiny
 TRUTHY_STRINGS = {"true", "yes", "checked", "on", "1"}
+FALSY_STRINGS = {"", "false", "no", "unchecked", "off", "0"}
+CHOICE_TYPES = {"CHECKBOX", "CHECKBOXES", "MULTIPLE_CHOICE", "DROPDOWN", "MULTI_SELECT"}
 
 
 class TallyError(Exception):
@@ -60,17 +62,33 @@ class FieldMap:
     """Locates the email, name and opt-in questions in a page's ``questions``."""
 
     def __init__(self, questions, *, optin_label, name_label, email_label):
-        self.optin = []  # list of (question_id, matched_on_title)
+        # list of (question_id, how):
+        #   "single" - single-option checkbox matched by title or ID: any selection = checked
+        #   "title"  - multi-option question matched by title: label or yes/true selected
+        #   "option" - matched by option text: that option must be selected
+        self.optin = []
         self.email_ids = []
         self.name_ids = []
+        self.problems = []
+        optin_id = optin_label.strip()
         optin, name, email = _norm(optin_label), _norm(name_label), _norm(email_label)
         for q in questions or []:
             if q.get("isDeleted"):
                 continue
-            qid, title = q.get("id"), _norm(q.get("title", ""))
-            field_titles = {_norm(f.get("title", "")) for f in q.get("fields") or []}
-            if title == optin or optin in field_titles:
-                self.optin.append((qid, title == optin))
+            qid, title = q.get("id"), _norm(q.get("title") or "")
+            field_titles = {_norm(f.get("title") or "") for f in q.get("fields") or []}
+            n_options = len(q.get("fields") or [])
+            if qid == optin_id:
+                if n_options > 1:
+                    self.problems.append(
+                        f"opt-in question {qid} has {n_options} options; "
+                        "matching by ID needs a single-option checkbox"
+                    )
+                self.optin.append((qid, "single"))
+            elif title == optin:
+                self.optin.append((qid, "single" if n_options <= 1 else "title"))
+            elif optin in field_titles:
+                self.optin.append((qid, "option"))
             if q.get("type") == "INPUT_EMAIL" or title == email:
                 self.email_ids.append(qid)
             if title == name:
@@ -78,6 +96,8 @@ class FieldMap:
         self._optin_label = optin
 
     def check(self):
+        if self.problems:
+            raise TallyError("; ".join(self.problems))
         missing = [
             what
             for what, ids in (("opt-in", self.optin), ("email", self.email_ids), ("name", self.name_ids))
@@ -91,7 +111,7 @@ class FieldMap:
 
     def is_opted_in(self, answers: dict) -> bool:
         return any(
-            _truthy(answers.get(qid), self._optin_label, on_title) for qid, on_title in self.optin
+            _truthy(answers.get(qid), self._optin_label, how) for qid, how in self.optin
         )
 
     def first_text(self, answers: dict, ids) -> str:
@@ -102,21 +122,31 @@ class FieldMap:
         return ""
 
 
-def _truthy(answer, label: str, matched_on_title: bool) -> bool:
+def _truthy(answer, label: str, how: str) -> bool:
     """Is a checkbox answer "checked"?
 
     Tally's answer shape varies by block type: a bool for a lone checkbox, a
     list of selected option texts for a checkbox group, sometimes a string.
+    ``how`` says how the question was matched (see FieldMap).
     """
     if answer is None:
         return False
     if isinstance(answer, bool):
         return answer
+    if how == "single":
+        # Single-option checkbox: any selection means checked (the option's
+        # own text is often empty).
+        # Unanswered questions are left out of ``responses`` entirely.
+        if isinstance(answer, list):
+            return len(answer) > 0
+        if isinstance(answer, str):
+            return _norm(answer) not in FALSY_STRINGS
+        return bool(answer)
     if isinstance(answer, str):
         value = _norm(answer)
-        return value == label or (matched_on_title and value in TRUTHY_STRINGS)
+        return value == label or (how == "title" and value in TRUTHY_STRINGS)
     if isinstance(answer, list):
-        return any(_truthy(item, label, matched_on_title) for item in answer)
+        return any(_truthy(item, label, how) for item in answer)
     return False
 
 

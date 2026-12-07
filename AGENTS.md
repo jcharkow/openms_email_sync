@@ -29,7 +29,7 @@ This is a one-shot, cron-triggered Docker job. It pulls new Tally form submissio
   - Stream pages of submissions one at a time. Never load everything into memory.
 - Sync only email, FirstName and LastName to EmailOctopus, with status `SUBSCRIBED`.
 - Name splitting lives in a pure function (`split_name`) and follows the rules table in the README. It needs thorough unit tests, including names with only a first name, empty names, "Last, First" and titles.
-- Find the opt-in field by a configurable label or ID (`TALLY_NEWSLETTER_FIELD`, default `Sign me up for OpenMS newsletter`). Do not hard-code it.
+- Find the opt-in field by a configurable label or ID (`TALLY_NEWSLETTER_FIELD`, default `NewsletterSignUp`; a question ID like `YZ8v4z` also works). Do not hard-code it.
 - Checkpoint rules:
   - With no checkpoint yet, start from `START_DATE`.
   - After that, take only submissions newer than the stored timestamp and ID.
@@ -70,5 +70,8 @@ Dockerfile, docker-compose.yml, .env.example
 
 ## Known unknowns
 
-- Tally's docs don't specify the shape of a checkbox answer. `tally._truthy` accepts a bool, a list of option texts, or a string. If the real form behaves differently, fix it there and add a test.
+- Tally's docs don't specify the shape of a checkbox answer.
+  - The opt-in is a single-option checkbox whose option text is empty, and the API doesn't return its label, so it is matched by question title or ID (`"single"` mode in `tally.FieldMap`).
+  - In `"single"` mode any selection counts as checked. Unanswered questions are left out of `responses`.
+  - If the real answers turn out different, fix `tally._truthy` and add a test.
 - EmailOctopus doesn't document whether upserting with `status: subscribed` resubscribes an unsubscribed contact. The job therefore looks the contact up first and skips anyone unsubscribed. Don't remove that lookup.

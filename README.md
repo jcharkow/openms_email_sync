@@ -15,7 +15,7 @@ A small job that runs on a schedule on the OpenMS server. Each run it:
 cron (host) ──► docker compose run --rm openms_email_sync
                    │
                    ├─ GET Tally API: form submissions newer than the checkpoint
-                   ├─ filter: "Sign me up for OpenMS newsletter" == checked
+                   ├─ filter: NewsletterSignUp checkbox == checked
                    ├─ upsert each one into the EmailOctopus list (by email)
                    └─ write the new checkpoint to the mounted volume
 ```
@@ -69,7 +69,8 @@ The rules are:
 | Role | no | Single choice |
 | Areas of interest | no | Multiple choice: DIA/OpenSWATH, Top Down/FLASH, GSoC, QuantMS, Metabolomics, pyOpenMS, Immunopeptidomics/MHCquant, Other |
 | Platforms | no | Multiple choice: Windows, Docker, Mac, Nextflow, Linux, Conda, Other |
-| Sign me up for OpenMS newsletter | no | Checkbox. This is the opt-in that decides whether a person is synced. It does not show in the public text render. |
+| "Sign me up for OpenMS newsletter" | no | A single-option checkbox, question title `NewsletterSignUp`, ID `YZ8v4z`. This is the opt-in that decides whether a person is synced. It only appears once an email has been typed. |
+| (reach-out checkbox) | no | Question title `ReachOut`, ID `dYr19D`. Not used by this job |
 
 ## Configuration
 
@@ -79,7 +80,7 @@ Settings are passed as environment variables through `.env`. Copy `.env.example`
 |---|---|
 | `TALLY_API_KEY` | Tally API token |
 | `TALLY_FORM_ID` | `pbV6Qq` |
-| `TALLY_NEWSLETTER_FIELD` | Text of the opt-in checkbox, matched against the question title or the option text. Case and spacing are ignored. Default: `Sign me up for OpenMS newsletter` |
+| `TALLY_NEWSLETTER_FIELD` | The opt-in checkbox, given as its question title (case and spacing ignored) or its question ID. Default: `NewsletterSignUp`. For a single-option checkbox, any selection counts as opted in |
 | `TALLY_NAME_FIELD` / `TALLY_EMAIL_FIELD` | Question titles. Defaults: `Name` / `Email`. Any `INPUT_EMAIL` question also counts as the email field |
 | `START_DATE` | `2026-12-04`. The first run (with no checkpoint yet) ignores submissions before this date |
 | `STATE_PATH` | Defaults to `/data/last_run.json` |
@@ -141,7 +142,12 @@ sudo cp deploy/logrotate.conf /etc/logrotate.d/openms_email_sync
 
 The user that owns the crontab needs permission to run Docker, either by being in the `docker` group or by running the cron job as root.
 
-**Check `inspect` before the first real run.** The Tally docs don't say exactly what a checkbox answer looks like. The code accepts a `true` value, a list containing the option text, or the option text on its own. `inspect` shows which answer types it sees and how many people opted in. If it reports 0 opted in when you know some people did, check `TALLY_NEWSLETTER_FIELD`.
+**Check `inspect` before the first real run.**
+- It should print `matched: opt-in=[('YZ8v4z', 'single')]`.
+- It then lists the raw opt-in answers it saw, such as `{"['']": 3, "'<absent>'": 5}`, and how many people opted in.
+- To check against older submissions, run it with an earlier start date: `-e START_DATE=2025-01-01`.
+
+**Tally's question titles matter.** The checkbox labels on this form aren't returned by the API, so the questions were given titles in Tally (`NewsletterSignUp`, `ReachOut`). If someone renames the opt-in question, the run fails loudly. To avoid depending on the title, set `TALLY_NEWSLETTER_FIELD=YZ8v4z`.
 
 ## Updating
 
@@ -203,7 +209,7 @@ deploy/            crontab line, logrotate config
 
 ## Decided
 
-- **Opt-in field:** the checkbox "Sign me up for OpenMS newsletter".
+- **Opt-in field:** the checkbox "Sign me up for OpenMS newsletter", which has the Tally question title `NewsletterSignUp` and ID `YZ8v4z`.
 - **Destination:** EmailOctopus, via its API. New contacts are `SUBSCRIBED` right away, with no double opt-in.
 - **Fields synced:** email, first name and last name. The first and last name are inferred from the single "Name" field.
 - **Schedule:** daily at 06:00.

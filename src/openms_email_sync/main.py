@@ -54,7 +54,7 @@ class Config:
         return cls(
             tally_api_key=env["TALLY_API_KEY"].strip(),
             tally_form_id=env.get("TALLY_FORM_ID", "pbV6Qq").strip(),
-            optin_field=env.get("TALLY_NEWSLETTER_FIELD", "Sign me up for OpenMS newsletter"),
+            optin_field=env.get("TALLY_NEWSLETTER_FIELD", "NewsletterSignUp"),
             name_field=env.get("TALLY_NAME_FIELD", "Name"),
             email_field=env.get("TALLY_EMAIL_FIELD", "Email"),
             eo_api_key=env.get("EMAILOCTOPUS_API_KEY", "").strip(),
@@ -160,15 +160,18 @@ def inspect(cfg: Config, *, req=http.request, out=sys.stdout) -> None:
         print(f"  [{q.get('id')}] {q.get('type')}: {q.get('title')!r}{extra}", file=out)
     fields = _field_map(cfg, page)
     print(f"matched: opt-in={fields.optin} email={fields.email_ids} name={fields.name_ids}", file=out)
-    shapes = {}
+    # Show opt-in answer values, but only for choice questions: their values
+    # are option texts, never free text typed by a person.
+    types = {q.get("id"): q.get("type") for q in page.get("questions") or []}
+    values = {}
     for raw in page.get("submissions") or []:
         answers = tally.answers_of(raw)
         for qid, _ in fields.optin:
-            value = answers.get(qid)
-            shape = type(value).__name__ if not isinstance(value, (bool, type(None))) else repr(value)
-            shapes[shape] = shapes.get(shape, 0) + 1
+            value = answers.get(qid, "<absent>")
+            key = repr(value)[:60] if types.get(qid) in tally.CHOICE_TYPES else type(value).__name__
+            values[key] = values.get(key, 0) + 1
     opted = sum(fields.is_opted_in(tally.answers_of(s)) for s in page.get("submissions") or [])
-    print(f"opt-in answer types: {shapes}  -> opted in: {opted}", file=out)
+    print(f"opt-in answers: {values}  -> opted in: {opted}", file=out)
 
 
 def main(argv=None) -> int:

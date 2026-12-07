@@ -154,22 +154,38 @@ class SyncTests(unittest.TestCase):
 
 
 class OptInShapeTests(unittest.TestCase):
-    def fm(self, title="Newsletter", fields=(OPTIN,)):
-        q = [{"id": "q", "type": "CHECKBOXES", "title": title, "fields": [{"title": f} for f in fields]}]
-        return tally.FieldMap(q, optin_label=OPTIN, name_label="Name", email_label="Email")
+    def fm(self, title, options, label=OPTIN):
+        q = [{"id": "YZ8v4z", "type": "CHECKBOXES", "title": title,
+              "fields": [{"title": o} for o in options]}]
+        return tally.FieldMap(q, optin_label=label, name_label="Name", email_label="Email")
 
-    def test_shapes(self):
-        group = self.fm()
-        self.assertTrue(group.is_opted_in({"q": [OPTIN]}))
-        self.assertTrue(group.is_opted_in({"q": ["sign me up for openms  NEWSLETTER"]}))
-        self.assertFalse(group.is_opted_in({"q": ["Something else"]}))
-        self.assertFalse(group.is_opted_in({"q": []}))
-        self.assertFalse(group.is_opted_in({}))
-        lone = self.fm(title=OPTIN, fields=(OPTIN,))
-        self.assertTrue(lone.is_opted_in({"q": True}))
-        self.assertFalse(lone.is_opted_in({"q": False}))
-        self.assertTrue(lone.is_opted_in({"q": "true"}))
-        self.assertFalse(group.is_opted_in({"q": "yes"}))  # "yes" only counts when title matched
+    def test_single_option_by_title(self):
+        single = self.fm(OPTIN, [""])
+        self.assertEqual(single.optin, [("YZ8v4z", "single")])
+        for checked in ([""], ["anything"], True, "true", "x"):
+            self.assertTrue(single.is_opted_in({"YZ8v4z": checked}), checked)
+        for unchecked in ([], False, "", "false", None):
+            self.assertFalse(single.is_opted_in({"YZ8v4z": unchecked}), unchecked)
+        self.assertFalse(single.is_opted_in({}))
+
+    def test_single_option_by_id(self):
+        by_id = self.fm(None, [""], label="YZ8v4z")
+        self.assertEqual(by_id.optin, [("YZ8v4z", "single")])
+        self.assertTrue(by_id.is_opted_in({"YZ8v4z": [""]}))
+
+    def test_id_on_multi_option_question_is_refused(self):
+        with self.assertRaises(tally.TallyError):
+            self.fm("Interests", ["A", "B"], label="YZ8v4z").check()
+
+    def test_multi_option_by_option_text(self):
+        group = self.fm("Preferences", ["Sign me up", "Other"], label="Sign me up")
+        self.assertEqual(group.optin, [("YZ8v4z", "option")])
+        self.assertTrue(group.is_opted_in({"YZ8v4z": ["sign me  UP"]}))
+        self.assertFalse(group.is_opted_in({"YZ8v4z": ["Other"]}))
+        self.assertFalse(group.is_opted_in({"YZ8v4z": "yes"}))
+
+    def test_untitled_question_does_not_match_none(self):
+        self.assertEqual(self.fm(None, [""], label="None").optin, [])
 
 
 class ConfigTests(unittest.TestCase):

@@ -3,7 +3,7 @@
 import re
 from urllib.parse import parse_qs, urlparse
 
-OPTIN = "Sign me up for OpenMS newsletter"
+OPTIN = "NewsletterSignUp"
 
 QUESTIONS = [
     {"id": "qName", "type": "INPUT_TEXT", "title": "Name", "fields": [{"title": "Name"}]},
@@ -12,8 +12,8 @@ QUESTIONS = [
     {
         "id": "qNews",
         "type": "CHECKBOXES",
-        "title": "Newsletter",
-        "fields": [{"title": OPTIN}],
+        "title": OPTIN,
+        "fields": [{"title": ""}],
     },
 ]
 
@@ -26,7 +26,7 @@ def submission(sid, ts, name="Jane Doe", email=None, optin=True, optin_answer=No
     if optin_answer is not None:
         responses.append({"questionId": "qNews", "answer": optin_answer})
     elif optin:
-        responses.append({"questionId": "qNews", "answer": [OPTIN]})
+        responses.append({"questionId": "qNews", "answer": [""]})
     return {"id": sid, "submittedAt": ts, "isCompleted": True, "responses": responses}
 
 
