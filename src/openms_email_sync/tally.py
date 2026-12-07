@@ -70,6 +70,7 @@ class FieldMap:
         self.email_ids = []
         self.name_ids = []
         self.problems = []
+        self.choice_ids = set()  # questions whose answers are option texts, safe to log
         optin_id = optin_label.strip()
         optin, name, email = _norm(optin_label), _norm(name_label), _norm(email_label)
         for q in questions or []:
@@ -78,6 +79,8 @@ class FieldMap:
             qid, title = q.get("id"), _norm(q.get("title") or "")
             field_titles = {_norm(f.get("title") or "") for f in q.get("fields") or []}
             n_options = len(q.get("fields") or [])
+            if q.get("type") in CHOICE_TYPES:
+                self.choice_ids.add(qid)
             if qid == optin_id:
                 if n_options > 1:
                     self.problems.append(
@@ -148,6 +151,18 @@ def _truthy(answer, label: str, how: str) -> bool:
     if isinstance(answer, list):
         return any(_truthy(item, label, how) for item in answer)
     return False
+
+
+def debug_answers(submission, fields: FieldMap) -> dict:
+    """questionId -> raw value for choice questions, else just the value's type.
+
+    Never returns free text (names, emails, feedback), so it is safe to log.
+    """
+    out = {}
+    for r in submission.get("responses") or []:
+        qid, value = r.get("questionId"), r.get("answer")
+        out[qid] = value if qid in fields.choice_ids else f"<{type(value).__name__}>"
+    return out
 
 
 def answers_of(submission) -> dict:

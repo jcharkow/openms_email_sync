@@ -143,6 +143,17 @@ class SyncTests(unittest.TestCase):
         with self.assertRaises(tally.TallyError):
             run(make_cfg(self.state), req=api)
 
+    def test_debug_log_has_no_personal_data(self):
+        api = FakeAPI([submission("A", "2026-12-05T09:00:00.000Z", name="Secret Person")])
+        with self.assertLogs("openms_email_sync", level="DEBUG") as logs:
+            run(make_cfg(self.state, dry_run=True), req=api)
+        text = "\n".join(logs.output)
+        self.assertIn("submission A", text)
+        self.assertIn("'qNews': ['']", text)  # choice answers shown raw
+        self.assertIn("'qName': '<str>'", text)  # free text only as a type
+        self.assertNotIn("Secret", text)
+        self.assertNotIn("@example.org", text)
+
     def test_inspect_prints_no_personal_data(self):
         api = FakeAPI([submission("A", "2026-12-05T09:00:00.000Z", name="Secret Person")])
         out = io.StringIO()

@@ -110,9 +110,18 @@ def run(cfg: Config, *, req=http.request) -> Result:
             continue
         fields = _field_map(cfg, page)
         fields.check()
+        log.debug("page %s: %d submissions, opt-in question(s) %s",
+                  page.get("page"), len(submissions), fields.optin)
         for raw in submissions:
             sub = tally.extract(raw, fields)
-            if sub.id in seen_ids or checkpoint.is_done(sub.id, sub.submitted_at):
+            done = sub.id in seen_ids or checkpoint.is_done(sub.id, sub.submitted_at)
+            log.debug(
+                "submission %s submitted=%s completed=%s already_done=%s opted_in=%s "
+                "has_email=%s answers=%s",
+                sub.id, tally.format_ts(sub.submitted_at), raw.get("isCompleted"), done,
+                sub.opted_in, "@" in sub.email, tally.debug_answers(raw, fields),
+            )
+            if done:
                 continue
             seen_ids.add(sub.id)
             result.seen += 1
